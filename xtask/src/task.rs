@@ -1,11 +1,11 @@
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeSet, HashMap},
     fs, io,
     path::{Path, PathBuf},
     rc::Rc,
 };
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use globset::{Glob, GlobSetBuilder};
 use serde::{Deserialize, Serialize};
 use strum_macros::EnumIter;
@@ -15,7 +15,7 @@ use crate::util::PathExt;
 
 const TESTING_CONFIG_FILENAME: &str = "testing.yaml";
 
-#[derive(Debug, Serialize, Deserialize, Clone, Copy, EnumIter)]
+#[derive(Debug, Serialize, Deserialize, Clone, Copy, EnumIter, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum BuildProfile {
     Release,
@@ -33,14 +33,17 @@ const fn default_true() -> bool {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
-pub(crate) struct RunCmd {
+pub struct RunCmd {
     #[serde(default = "default_build_profiles")]
-    pub(crate) profiles: Vec<BuildProfile>,
+    pub profiles: Vec<BuildProfile>,
 
-    pub(crate) cmd: Vec<String>,
+    pub cmd: Vec<String>,
 
     #[serde(default = "default_true")]
-    pub(crate) echo: bool,
+    pub echo: bool,
+
+    #[serde(default)]
+    pub extra_env: HashMap<String, String>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -187,6 +190,11 @@ impl TaskContext {
                 }
                 editable.insert(item.path().to_path_buf());
             }
+
+            if editable.is_empty() {
+                bail!("no editable files found");
+            }
+
             editable
         };
 
