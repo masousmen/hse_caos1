@@ -4,9 +4,20 @@
 #include <sys/types.h>
 #include <unistd.h>
 
-#include <unused.hpp>  // TODO: remove before flight.
-
 int main(int argc, const char* argv[]) {
-    UNUSED(argc, argv);  // TODO: remove before flight.
-    // TODO: your code here.
+    for (int i = 1; i < argc; ++i) {
+        auto path = argv[i];
+        struct stat info;
+        if (lstat(path, &info)) {
+            std::cout << path << " (missing)\n";
+            continue;
+        }
+        if (S_ISLNK(info.st_mode)) {
+            if (stat(path, &info)) {
+                std::cout << path << " (broken symlink)\n";
+                continue;
+            }
+        }
+        std::cout << path << "\n";
+    }
 }
