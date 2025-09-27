@@ -12,11 +12,9 @@ int main(int argc, const char* argv[]) {
             std::cout << path << " (missing)\n";
             continue;
         }
-        if (S_ISLNK(info.st_mode)) {
-            if (stat(path, &info)) {
-                std::cout << path << " (broken symlink)\n";
-                continue;
-            }
+        if (S_ISLNK(info.st_mode) && stat(path, &info)) {
+            std::cout << path << " (broken symlink)\n";
+            continue;
         }
         std::cout << path << "\n";
     }
