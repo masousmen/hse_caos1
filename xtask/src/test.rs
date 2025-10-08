@@ -115,7 +115,7 @@ impl RepoConfig {
             manytask_course_name: "hse-caos-2025",
             default_limits: CommandLimits {
                 procs: Some(10),
-                memory: Some(256 << 20),
+                memory_mb: Some(256),
                 wall_time_sec: Some(10),
                 cpu_ms_per_sec: Some(3000),
             },
@@ -213,6 +213,10 @@ impl TestContext {
     fn build_target(&self, target: &str, profile: BuildProfile) -> Result<PathBuf> {
         let build_dir = self.repo_root.join(profile.build_dir());
         if !build_dir.exists() {
+            debug!(
+                "Build directory {} doesn't exist, creating",
+                build_dir.display()
+            );
             fs::create_dir(&build_dir)
                 .with_context(|| format!("failed to create {}", build_dir.display()))?;
             self.run_cmake(&build_dir, profile, false)?;
@@ -313,7 +317,7 @@ impl TestContext {
 
                 let processor = processors
                     .get(processor)
-                    .with_context(|| format!("processor {} not found", processor))?;
+                    .with_context(|| format!("processor \"{}\" not found", processor))?;
                 processor(self, profile, arg).map(Cow::from)
             };
             f
@@ -336,7 +340,7 @@ impl TestContext {
         let bin = args.first().context("no cmd was given")?;
 
         let cmd = {
-            let mut limits = self.repo_config.default_limits;
+            let mut limits = self.repo_config.default_limits.update_with(cfg.limits);
             let memory_multiplier = match profile {
                 // https://clang.llvm.org/docs/AddressSanitizer.html#limitations
                 BuildProfile::ASan => 3,
@@ -348,7 +352,7 @@ impl TestContext {
                 debug!(
                     "Increasing memory limit {memory_multiplier} times because build type is {profile:?}"
                 );
-                limits.memory = limits.memory.map(|m| m * memory_multiplier);
+                limits.memory_mb = limits.memory_mb.map(|m| m * memory_multiplier);
             }
 
             CommandBuilder::new(bin)
@@ -374,6 +378,13 @@ impl TestContext {
     }
 
     fn report_score(&self, cfg: &ReportScore) -> Result<()> {
+        if self.args.build_only {
+            debug!(
+                "Build-only mode, score for task {} is not reported",
+                cfg.task
+            );
+            return Ok(());
+        }
         let client = if let Some(ref client) = self.manytask_client {
             client
         } else {
