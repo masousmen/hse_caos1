@@ -24,7 +24,7 @@ int main(int argc, char** argv) {
         return -1;
     }
     auto code = argv[1];
-    std::string path = "/tmp.c";
+    std::string path = "tmp.c";
     int tmp_file = open(path.data(), O_WRONLY | O_CREAT | O_TRUNC, 0666);
     if (tmp_file < 0) {
         return -errno;
