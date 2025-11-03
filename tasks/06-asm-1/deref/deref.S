@@ -5,5 +5,13 @@
 
 .global Deref
 Deref:
-    // TODO: your code here.
+    mov rax, rdi
+    sub rsi, 0
+    jz .end
+.L1:
+    mov rax, [rax]
+    sub rsi, 1
+    jnz .L1
+    ret
+.end:
     ret
