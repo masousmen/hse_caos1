@@ -5,5 +5,8 @@
 
 .global ArgSum
 ArgSum:
-    // TODO: your code here.
+    add rdi, rsi
+    add rdi, rdx
+    add rdi, rcx
+    mov rax, rdi
     ret
