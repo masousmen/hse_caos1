@@ -13,7 +13,7 @@ elseif("${CMAKE_BUILD_TYPE}" STREQUAL "Tsan")
     add_link_options(-fsanitize=thread)
 endif()
 
-add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:-Wall;-Wextra;-Wpedantic;-Werror>")
+add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:-Wall;-Wextra;-Wpedantic;-Werror;-g>")
 
 function (add_flag_if_supported flag)
     string(MAKE_C_IDENTIFIER "${flag}" _id)
@@ -27,3 +27,6 @@ endfunction()
 
 add_flag_if_supported("-Wno-array-bounds")
 add_flag_if_supported("-Wno-stringop-overread")
+
+set(FREESTANDING_COMPILE_OPTIONS -nostdlib -ffreestanding -fno-stack-protector -fno-exceptions -fno-builtin)
+set(FREESTANDING_LINK_OPTIONS -nostdlib -static)
