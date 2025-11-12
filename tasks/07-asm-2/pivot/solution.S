@@ -23,8 +23,8 @@ Partition:
     add rdx, 1
 
 .next:
-    sub esi, 1
     add rcx, 1
+    sub esi, 1
     jnz .loop
     pop rbp
     ret
