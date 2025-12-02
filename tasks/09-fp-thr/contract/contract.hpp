@@ -1,8 +1,20 @@
 #pragma once
 
+#include <atomic>
+#include <condition_variable>
+#include <cstddef>
+#include <memory>
+#include <mutex>
+#include <optional>
 #include <utility>
 
-#include <unused.hpp>  // TODO: remove before flight.
+template <typename T>
+struct BaseContract {
+    std::optional<T> value;
+    std::atomic<size_t> counter = 2;
+    std::mutex mtx;
+    std::condition_variable condition_state_;
+};
 
 template <class T>
 struct Future;
@@ -19,10 +31,13 @@ struct Promise {
     Promise& operator=(Promise&&) = default;
 
     void Set(T value) && {
-        UNUSED(value);  // TODO: remove before flight.
+        std::lock_guard<std::mutex> lock_set(ptr_->mtx);
+        ptr_->value = value;
+        ptr_->condition_state_.notify_all();
     }
 
   private:
+    BaseContract<T>* ptr_;
 };
 
 template <class T>
@@ -37,16 +52,29 @@ struct Future {
     Future& operator=(Future&&) = default;
 
     T Get() && {
-        // TODO: your code here.
-        throw "TODO";
+        std::unique_ptr<std::mutex> lock_get(ptr_->mtx);
+        ptr_->condition_state_.wait(lock_get, [&]() -> bool {
+            return ptr_->value.has_value();
+        });
+        return ptr_->value.value();
+    }
+
+    ~Future() {
+        --ptr_->counter;
+        if (ptr_->counter == 0) {
+            delete ptr_;
+        }
     }
 
   private:
-    // TODO: your code here.
+    BaseContract<T>* ptr_;
 };
 
 template <class T>
 std::pair<Future<T>, Promise<T>> CreateContract() {
-    // TODO: your code here.
-    throw "TODO";
+    Future<T> future;
+    Promise<T> promise;
+    future.ptr_ = new BaseContract<T>();
+    promise.ptr_ = future.ptr_;
+    return {future, promise};
 }
