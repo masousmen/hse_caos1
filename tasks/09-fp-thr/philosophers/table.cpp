@@ -1,13 +1,18 @@
 #include "table.hpp"
 
 void Table::StartEating(size_t i) {
-    forks_[LeftFork(i)].lock();  // TODO: remove before flight.
-    forks_[RightFork(i)].lock();  // TODO: remove before flight.
+    if (LeftFork(i) > RightFork(i)) {
+        forks_[RightFork(i)].lock();
+        forks_[LeftFork(i)].lock();
+        return;
+    }
+    forks_[LeftFork(i)].lock();
+    forks_[RightFork(i)].lock();
 }
 
 void Table::StopEating(size_t i) {
-    forks_[LeftFork(i)].unlock();  // TODO: remove before flight.
-    forks_[RightFork(i)].unlock();  // TODO: remove before flight.
+    forks_[LeftFork(i)].unlock();
+    forks_[RightFork(i)].unlock();
 }
 
 size_t Table::RightFork(size_t i) const {
