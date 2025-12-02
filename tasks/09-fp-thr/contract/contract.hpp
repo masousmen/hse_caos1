@@ -33,20 +33,21 @@ struct Promise {
     Promise& operator=(Promise&&) = default;
 
     void Set(T value) && {
-        std::lock_guard<std::mutex> lock_set(ptr_->mtx);
-        ptr_->value = value;
+        {
+            std::lock_guard<std::mutex> lock_set(ptr_->mtx);
+            ptr_->value = value;
+        }
         ptr_->condition_state_.notify_all();
     }
 
     ~Promise() {
-        ptr_->counter.fetch_sub(1);
-        if (ptr_->counter.load() == 0) {
+        if (ptr_->counter.fetch_sub(1) == 0) {
             delete ptr_;
         }
     }
 
   private:
-    BaseContract<T>* ptr_;
+    BaseContract<T>* ptr_ = nullptr;
 };
 
 template <class T>
@@ -70,14 +71,13 @@ struct Future {
     }
 
     ~Future() {
-        ptr_->counter.fetch_sub(1);
-        if (ptr_->counter.load() == 0) {
+        if (ptr_->counter.fetch_sub(1) == 0) {
             delete ptr_;
         }
     }
 
   private:
-    BaseContract<T>* ptr_;
+    BaseContract<T>* ptr_ = nullptr;
 };
 
 template <class T>
