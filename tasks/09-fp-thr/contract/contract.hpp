@@ -1,8 +1,7 @@
 #pragma once
 
-#include <atomic>
 #include <condition_variable>
-#include <cstddef>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <utility>
@@ -10,7 +9,6 @@
 template <typename T>
 struct BaseContract {
     std::optional<T> value;
-    std::atomic<size_t> counter = 2;
     std::mutex mtx;
     std::condition_variable condition_state_;
 };
@@ -39,14 +37,8 @@ struct Promise {
         ptr_->condition_state_.notify_all();
     }
 
-    ~Promise() {
-        if (ptr_->counter.fetch_sub(1) == 1) {
-            delete ptr_;
-        }
-    }
-
   private:
-    BaseContract<T>* ptr_ = nullptr;
+    std::shared_ptr<BaseContract<T>> ptr_;
 };
 
 template <class T>
@@ -69,20 +61,14 @@ struct Future {
         return ptr_->value.value();
     }
 
-    ~Future() {
-        if (ptr_->counter.fetch_sub(1) == 1) {
-            delete ptr_;
-        }
-    }
-
   private:
-    BaseContract<T>* ptr_ = nullptr;
+    std::shared_ptr<BaseContract<T>> ptr_;
 };
 
 template <class T>
 std::pair<Future<T>, Promise<T>> CreateContract() {
     std::pair<Future<T>, Promise<T>> result;
-    result.first.ptr_ = new BaseContract<T>();
+    result.first.ptr_ = std::make_shared<BaseContract<T>>();
     result.second.ptr_ = result.first.ptr_;
     return result;
 }
