@@ -3,7 +3,6 @@
 #include <atomic>
 #include <condition_variable>
 #include <cstddef>
-#include <memory>
 #include <mutex>
 #include <optional>
 #include <utility>
@@ -41,7 +40,7 @@ struct Promise {
     }
 
     ~Promise() {
-        if (ptr_->counter.fetch_sub(1) == 0) {
+        if (ptr_->counter.fetch_sub(1) == 1) {
             delete ptr_;
         }
     }
@@ -71,7 +70,7 @@ struct Future {
     }
 
     ~Future() {
-        if (ptr_->counter.fetch_sub(1) == 0) {
+        if (ptr_->counter.fetch_sub(1) == 1) {
             delete ptr_;
         }
     }
