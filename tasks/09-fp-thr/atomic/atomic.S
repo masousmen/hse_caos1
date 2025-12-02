@@ -6,7 +6,7 @@
 
 .global AtomicStore
 AtomicStore:
-    mov [rdi], rsi
+    xchg [rdi], rsi
     ret
 
 .global AtomicLoad
