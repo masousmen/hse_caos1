@@ -6,21 +6,22 @@
 
 .global AtomicStore
 AtomicStore:
-    mov [rdi], rsi  // TODO: remove before flight.
+    mov [rdi], rsi
     ret
 
 .global AtomicLoad
 AtomicLoad:
-    // TODO: your code here.
+    mov rax, [rdi]
     ret
 
 .global AtomicFetchAdd
 AtomicFetchAdd:
-    // TODO: your code here.
+    lock xadd [rdi], rsi
+    mov rax, rsi
     ret
 
 .global AtomicExchange
 AtomicExchange:
-    mov rax, [rdi]  // TODO: remove before flight.
-    mov [rdi], rsi  // TODO: remove before flight.
+    mov rax, rsi
+    xchg [rdi], rax
     ret
