@@ -24,6 +24,8 @@ struct Promise {
     template <class U>
     friend std::pair<Future<U>, Promise<U>> CreateContract();
 
+    Promise() = default;
+
     Promise(const Promise&) = delete;
     Promise& operator=(const Promise&) = delete;
 
@@ -36,6 +38,13 @@ struct Promise {
         ptr_->condition_state_.notify_all();
     }
 
+    ~Promise() {
+        ptr_->counter.fetch_sub(1);
+        if (ptr_->counter.load() == 0) {
+            delete ptr_;
+        }
+    }
+
   private:
     BaseContract<T>* ptr_;
 };
@@ -44,6 +53,7 @@ template <class T>
 struct Future {
     template <class U>
     friend std::pair<Future<U>, Promise<U>> CreateContract();
+    Future() = default;
 
     Future(const Future&) = delete;
     Future& operator=(const Future&) = delete;
@@ -52,7 +62,7 @@ struct Future {
     Future& operator=(Future&&) = default;
 
     T Get() && {
-        std::unique_ptr<std::mutex> lock_get(ptr_->mtx);
+        std::unique_lock<std::mutex> lock_get(ptr_->mtx);
         ptr_->condition_state_.wait(lock_get, [&]() -> bool {
             return ptr_->value.has_value();
         });
@@ -60,8 +70,8 @@ struct Future {
     }
 
     ~Future() {
-        --ptr_->counter;
-        if (ptr_->counter == 0) {
+        ptr_->counter.fetch_sub(1);
+        if (ptr_->counter.load() == 0) {
             delete ptr_;
         }
     }
@@ -72,9 +82,8 @@ struct Future {
 
 template <class T>
 std::pair<Future<T>, Promise<T>> CreateContract() {
-    Future<T> future;
-    Promise<T> promise;
-    future.ptr_ = new BaseContract<T>();
-    promise.ptr_ = future.ptr_;
-    return {future, promise};
+    std::pair<Future<T>, Promise<T>> result;
+    result.first.ptr_ = new BaseContract<T>();
+    result.second.ptr_ = result.first.ptr_;
+    return result;
 }
