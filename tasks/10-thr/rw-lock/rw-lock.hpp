@@ -1,8 +1,15 @@
 #pragma once
 
+#include <atomic>
+#include <climits>
+#include <cstdint>
+#include <linux/futex.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+
 class RWLock {
   public:
-    RWLock() {
+    RWLock() : state_(0) {
     }
 
     RWLock(const RWLock&) = delete;
@@ -11,32 +18,64 @@ class RWLock {
     RWLock(RWLock&&) = delete;
     RWLock& operator=(RWLock&&) = delete;
 
-    // Lock for read, shared access
     void ReadLock() {
-        // TODO: your code here.
+        uint32_t current = state_.load();
+        do {
+            uint32_t current = state_.load();
+            if (current & (1 | (1 << 1))) {
+                syscall(SYS_futex, &state_, FUTEX_WAIT_PRIVATE, current,
+                        nullptr, nullptr, 0);
+                continue;
+            }
+        } while (state_.compare_exchange_weak(current, current + (1 << 10)));
     }
 
-    // Lock for write, exclusive access
     void WriteLock() {
-        // TODO: your code here.
+        state_.fetch_add((1 << 1));
+        uint32_t current = state_.load();
+        do {
+            current = state_.load();
+            if (((current & (((1 << 10) - 1) << 10)) || (current & 1))) {
+                syscall(SYS_futex, &state_, FUTEX_WAIT_PRIVATE, current,
+                        nullptr, nullptr, 0);
+                continue;
+            }
+        } while (
+            state_.compare_exchange_weak(current, (current - (1 << 1)) | 1));
     }
 
-    // Try lock for read, shared access
     bool ReadTryLock() {
-        return false;  // TODO: remove before flight.
+        uint32_t current = state_.load();
+        if (current & (1 | (1 << 1))) {
+            return false;
+        }
+        return state_.compare_exchange_strong(current, current + (1 << 10));
     }
 
-    // Try lock for write, exclusive access
     bool WriteTryLock() {
-        return false;  // TODO: remove before flight.
+        uint32_t current = state_.load();
+        if ((current & (((1 << 10) - 1) << 10)) || (current & 1)) {
+            return false;
+        }
+        return state_.compare_exchange_strong(current, current | 1);
     }
 
     void WriteUnlock() {
-        // TODO: your code here.
+        state_.fetch_and(~static_cast<uint32_t>(1));
+        syscall(SYS_futex, &state_, FUTEX_WAKE_PRIVATE, INT_MAX, nullptr,
+                nullptr, 0);
     }
 
     void ReadUnlock() {
-        // TODO: your code here.
+        uint32_t old_state = state_.fetch_sub((1 << 10));
+        if ((old_state & (((1 << 10) - 1) << 10)) == (1 << 10)) {
+            if (old_state & (1 << 1)) {
+                syscall(SYS_futex, &state_, FUTEX_WAKE_PRIVATE, INT_MAX,
+                        nullptr, nullptr, 0);
+            }
+        }
     }
 
+  private:
+    std::atomic<uint32_t> state_;
 };
