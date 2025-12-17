@@ -18,14 +18,15 @@ bool Implication(const std::vector<bool>& input) {
             size_t end = std::min((idx + 1) * step, input.size());
             if (start < end) {
                 thread_results.emplace_back();
-                threads.emplace_back(
-                    std::jthread([&thread_results, &input, start, end](size_t idx) {
+                threads.emplace_back(std::jthread(
+                    [&thread_results, &input, start, end](size_t idx) {
                         thread_results[idx] = input[start];
                         for (size_t i = start + 1; i < end; ++i) {
                             thread_results[idx] =
                                 GetImpl(thread_results[idx], input[i]);
                         }
-                    }, thread_results.size() - 1));
+                    },
+                    thread_results.size() - 1));
             }
         }
     }
