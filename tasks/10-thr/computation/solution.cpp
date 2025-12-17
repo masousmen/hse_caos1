@@ -85,7 +85,7 @@ int main() {
     answers.Close();
     std::optional<std::pair<size_t, uint32_t>> current = answers.Pop();
     while (current.has_value()) {
-        std::cout << current->first << " " << current->second << "\n";
+        std::cout << "<" << current->first << "> " << current->second << "\n";
         current = answers.Pop();
     }
     return 0;
