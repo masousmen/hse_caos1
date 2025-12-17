@@ -31,6 +31,7 @@ struct Limbo {
     void Raise(int h) {
         std::lock_guard raise_lock{mtx_};
         if (h <= current_h.load()) {
+            current_h.store(h);
             return;
         }
         current_h.store(h);
