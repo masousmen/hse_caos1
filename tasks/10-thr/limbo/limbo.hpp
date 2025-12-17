@@ -23,7 +23,7 @@ struct Limbo {
                 waiters_[h] = wait_node;
             }
             wait_node->cv.wait(wait_lock, [&]() {
-                return h >= current_h;
+                return h <= current_h;
             });
         }
     }
@@ -50,7 +50,7 @@ struct Limbo {
         std::mutex node_mtx;
     };
 
-    std::atomic<int> current_h;
+    std::atomic<int> current_h = 0;
     std::mutex mtx_;
     std::map<int, std::shared_ptr<Node>> waiters_;
 };
