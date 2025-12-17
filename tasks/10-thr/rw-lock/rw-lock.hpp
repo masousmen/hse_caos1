@@ -53,7 +53,12 @@ class RWLock {
         if (current & (1 | (((1 << 9) - 1) << 1))) {
             return false;
         }
-        return state_.compare_exchange_strong(current, current + (1 << 10));
+        while (!state_.compare_exchange_weak(current, current + (1 << 10))) {
+            if (current & (1 | (((1 << 9) - 1) << 1))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     bool WriteTryLock() {
