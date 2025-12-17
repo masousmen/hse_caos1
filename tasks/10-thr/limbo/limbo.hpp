@@ -9,12 +9,12 @@
 struct Limbo {
   public:
     void Wait(int h) {
-        if (h >= current_h.load()) {
+        if (h <= current_h.load()) {
             return;
         }
         std::shared_ptr<Node> wait_node;
         {
-            std::lock_guard wait_lock{mtx_};
+            std::unique_lock wait_lock{mtx_};
             auto it = waiters_.find(h);
             if (it != waiters_.end()) {
                 wait_node = waiters_[h];
@@ -22,10 +22,7 @@ struct Limbo {
                 wait_node = std::make_shared<Node>();
                 waiters_[h] = wait_node;
             }
-        }
-        {
-            std::unique_lock wait_lock{wait_node->node_mtx};
-            wait_node->cv.wait(wait_lock);
+            wait_node->cv.wait(wait_lock, [&] () {return h >= current_h; });
         }
     }
 
