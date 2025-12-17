@@ -19,29 +19,33 @@ class RWLock {
     RWLock& operator=(RWLock&&) = delete;
 
     void ReadLock() {
-        uint32_t current = state_.load();
-        do {
-            current = state_.load();
+        while (true) {
+            uint32_t current = state_.load();
             if (current & (1 | (1 << 1))) {
                 syscall(SYS_futex, &state_, FUTEX_WAIT_PRIVATE, current,
                         nullptr, nullptr, 0);
                 continue;
             }
-        } while (!state_.compare_exchange_weak(current, current + (1 << 10)));
+            if (state_.compare_exchange_weak(current, current + (1 << 10))) {
+                return;
+            }
+        }
     }
 
     void WriteLock() {
         state_.fetch_add((1 << 1));
-        uint32_t current = state_.load();
-        do {
-            current = state_.load();
-            if (((current & (((1 << 10) - 1) << 10)) || (current & 1))) {
+        while (true) {
+            uint32_t current = state_.load();
+            if (((current & (((1 << 10) - 1) << 10)) != 0) || (current & 1)) {
                 syscall(SYS_futex, &state_, FUTEX_WAIT_PRIVATE, current,
                         nullptr, nullptr, 0);
                 continue;
             }
-        } while (
-            !state_.compare_exchange_weak(current, (current - (1 << 1)) | 1));
+            if (state_.compare_exchange_weak(current,
+                                             (current - (1 << 1)) | 1)) {
+                return;
+            }
+        }
     }
 
     bool ReadTryLock() {
