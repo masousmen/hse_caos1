@@ -22,7 +22,9 @@ struct Limbo {
                 wait_node = std::make_shared<Node>();
                 waiters_[h] = wait_node;
             }
-            wait_node->cv.wait(wait_lock, [&] () {return h >= current_h; });
+            wait_node->cv.wait(wait_lock, [&]() {
+                return h >= current_h;
+            });
         }
     }
 
