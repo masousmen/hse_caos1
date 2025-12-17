@@ -21,7 +21,7 @@ class RWLock {
     void ReadLock() {
         while (true) {
             uint32_t current = state_.load();
-            if (current & (1 | (1 << 1))) {
+            if (current & (1 | (((1 << 9) - 1) << 1))) {
                 syscall(SYS_futex, &state_, FUTEX_WAIT_PRIVATE, current,
                         nullptr, nullptr, 0);
                 continue;
@@ -50,7 +50,7 @@ class RWLock {
 
     bool ReadTryLock() {
         uint32_t current = state_.load();
-        if (current & (1 | (1 << 1))) {
+        if (current & (1 | (((1 << 9) - 1) << 1))) {
             return false;
         }
         return state_.compare_exchange_strong(current, current + (1 << 10));
@@ -72,11 +72,10 @@ class RWLock {
 
     void ReadUnlock() {
         uint32_t old_state = state_.fetch_sub((1 << 10));
-        if ((old_state & (((1 << 10) - 1) << 10)) == (1 << 10)) {
-            if (old_state & (1 << 1)) {
-                syscall(SYS_futex, &state_, FUTEX_WAKE_PRIVATE, INT_MAX,
-                        nullptr, nullptr, 0);
-            }
+        if ((old_state & (((1 << 10) - 1) << 10)) == (1 << 10) &&
+            old_state & (((1 << 9) - 1) << 1)) {
+            syscall(SYS_futex, &state_, FUTEX_WAKE_PRIVATE, INT_MAX, nullptr,
+                    nullptr, 0);
         }
     }
 
