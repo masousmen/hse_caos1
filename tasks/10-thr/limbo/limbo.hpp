@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <condition_variable>
 #include <map>
 #include <memory>
@@ -8,6 +9,9 @@
 struct Limbo {
   public:
     void Wait(int h) {
+        if (h >= current_h.load()) {
+            return;
+        }
         std::shared_ptr<Node> wait_node;
         {
             std::lock_guard wait_lock{mtx_};
@@ -26,12 +30,18 @@ struct Limbo {
     }
 
     void Raise(int h) {
+        if (h <= current_h.load()) {
+            return;
+        }
         std::lock_guard raise_lock{mtx_};
-        auto it_h = waiters_.find(h);
+        current_h = h;
         auto it = waiters_.begin();
-        while (it != it_h) {
+        while (it != waiters_.end()) {
+            if (it->first > h) {
+                return;
+            }
             it->second->cv.notify_all();
-            waiters_.erase(it);
+            it = waiters_.erase(it);
         }
     }
 
@@ -41,6 +51,7 @@ struct Limbo {
         std::mutex node_mtx;
     };
 
+    std::atomic<size_t> current_h;
     std::mutex mtx_;
     std::map<size_t, std::shared_ptr<Node>> waiters_;
 };
