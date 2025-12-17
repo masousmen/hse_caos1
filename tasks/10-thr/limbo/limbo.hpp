@@ -51,7 +51,7 @@ struct Limbo {
         std::mutex node_mtx;
     };
 
-    std::atomic<size_t> current_h;
+    std::atomic<int> current_h;
     std::mutex mtx_;
     std::map<size_t, std::shared_ptr<Node>> waiters_;
 };
