@@ -33,7 +33,7 @@ struct Limbo {
         if (h <= current_h.load()) {
             return;
         }
-        current_h = h;
+        current_h.store(h);
         auto it = waiters_.begin();
         while (it != waiters_.end()) {
             if (it->first > h) {
