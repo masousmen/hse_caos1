@@ -25,10 +25,12 @@ int main(int argc, char* argv[]) {
     std::vector<bool> is_finished(argc - 1);
     std::vector<uint64_t> results(argc - 1);
     for (int i = 0; i < argc - 1; ++i) {
-        fds[i] = open(argv[i + 1], O_RDONLY);
+        fds[i] = -1;
     }
     std::cout << getpid() << "\n";
-    struct sigaction sig_handler;
+
+    struct sigaction sig_handler {};
+
     sig_handler.sa_handler = HandleSignal;
     sigaction(SIGTERM, &sig_handler, 0);
     for (int i = 0; i < argc - 1; ++i) {
@@ -40,8 +42,15 @@ int main(int argc, char* argv[]) {
             pause();
             continue;
         }
+        if (fds[id] == -1) {
+            fds[id] = open(argv[id + 1], O_RDONLY);
+        }
         char buffer[32];
         ssize_t r = read(fds[id], buffer, 16);
+        if (r < 0) {
+            close(fds[id]);
+            continue;
+        }
         if (r == 0) {
             is_finished[id] = true;
             close(fds[id]);
