@@ -28,20 +28,27 @@ int main(int argc, char* argv[]) {
         fds[i] = -1;
     }
     std::cout << getpid() << std::endl;
+    sigset_t mask1;
+    sigset_t mask2;
+    sigaddset(&mask1, SIGTERM);
+    for (int i = 0; i < argc - 1; ++i) {
+        sigaddset(&mask1, SIGRTMIN + i);
+    }
+    sigprocmask(SIG_BLOCK, &mask1, &mask2);
 
     struct sigaction sig_handler{};
 
     sig_handler.sa_handler = HandleSignal;
-    sig_handler.sa_flags = 0;
     sigemptyset(&sig_handler.sa_mask);
     sigaction(SIGTERM, &sig_handler, 0);
     for (int i = 0; i < argc - 1; ++i) {
         sigaction(SIGRTMIN + i, &sig_handler, 0);
     }
+    sigset_t lock_mask = mask2;
     while (!is_term) {
         ssize_t id = current_fd;
         if (id >= argc - 1 || id < 0 || is_finished[id]) {
-            pause();
+            sigsuspend(&lock_mask);;
             continue;
         }
         if (fds[id] == -1) {
