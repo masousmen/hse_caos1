@@ -27,7 +27,7 @@ int main(int argc, char* argv[]) {
     for (int i = 0; i < argc - 1; ++i) {
         fds[i] = -1;
     }
-    std::cout << getpid() << "\n";
+    std::cout << getpid() << std::endl;
 
     struct sigaction sig_handler{};
 
@@ -40,25 +40,19 @@ int main(int argc, char* argv[]) {
     }
     while (!is_term) {
         ssize_t id = current_fd;
-        if (id < 0 || is_finished[id]) {
+        if (id >= argc - 1 || id < 0 || is_finished[id]) {
             pause();
             continue;
         }
         if (fds[id] == -1) {
             fds[id] = open(argv[id + 1], O_RDONLY);
             if (fds[id] < 0) {
-                if (!(errno == EINTR)) {
-                    is_finished[id] = true;
-                }
                 continue;
             }
         }
         char buffer[32];
         ssize_t r = read(fds[id], buffer, 16);
         if (r < 0) {
-            if (errno == EINTR) {
-                continue;
-            }
             is_finished[id] = true;
             close(fds[id]);
             fds[id] = -1;
@@ -78,7 +72,7 @@ int main(int argc, char* argv[]) {
         results[id] += strtoll(buffer, NULL, 10);
     }
     for (int i = 0; i < argc - 1; ++i) {
-        if (!is_finished[i] && fds[i] >= -1) {
+        if (!is_finished[i] && fds[i] >= 0) {
             close(fds[i]);
         }
         std::cout << results[i] << "\n";
