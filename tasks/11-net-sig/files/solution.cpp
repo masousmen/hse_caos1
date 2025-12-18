@@ -48,7 +48,7 @@ int main(int argc, char* argv[]) {
     while (!is_term) {
         ssize_t id = current_fd;
         if (id >= argc - 1 || id < 0 || is_finished[id]) {
-            sigsuspend(&lock_mask);;
+            sigsuspend(&lock_mask);
             continue;
         }
         if (fds[id] == -1) {
