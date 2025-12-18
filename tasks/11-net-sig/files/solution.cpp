@@ -43,6 +43,8 @@ int main(int argc, char* argv[]) {
     sig_handler.sa_handler = HandleSignal;
     sig_handler.sa_flags = 0;
     sigemptyset(&sig_handler.sa_mask);
+    sig_handler.sa_flags = 0;
+    sigemptyset(&sig_handler.sa_mask); 
     sigaction(SIGTERM, &sig_handler, 0);
     for (int i = 0; i < argc - 1; ++i) {
         sigaction(SIGRTMIN + i, &sig_handler, 0);
@@ -61,6 +63,9 @@ int main(int argc, char* argv[]) {
             fds[id] = open(argv[id + 1], O_RDONLY);
             sigprocmask(SIG_SETMASK, &tmp_mask, nullptr);
             if (fds[id] < 0) {
+                if (errno == EINTR) {
+                    continue;
+                }
                 current_fd = -1;
                 is_finished[id] = true;
                 continue;
