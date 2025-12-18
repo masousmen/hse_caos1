@@ -44,7 +44,7 @@ int main(int argc, char* argv[]) {
     sig_handler.sa_flags = 0;
     sigemptyset(&sig_handler.sa_mask);
     sig_handler.sa_flags = 0;
-    sigemptyset(&sig_handler.sa_mask); 
+    sigemptyset(&sig_handler.sa_mask);
     sigaction(SIGTERM, &sig_handler, 0);
     for (int i = 0; i < argc - 1; ++i) {
         sigaction(SIGRTMIN + i, &sig_handler, 0);
