@@ -31,9 +31,9 @@ int main(int argc, char* argv[]) {
     sigset_t mask1;
     sigemptyset(&mask1);
     sigaddset(&mask1, SIGTERM);
-    for (int i = 0; i < argc - 1; ++i)
+    for (int i = 0; i < argc - 1; ++i) {
         sigaddset(&mask1, SIGRTMIN + i);
-
+    }
     sigprocmask(SIG_BLOCK, &mask1, nullptr);
 
     struct sigaction sig_handler{};
