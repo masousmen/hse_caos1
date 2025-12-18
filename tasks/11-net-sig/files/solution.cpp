@@ -1,5 +1,63 @@
-#include <unused.hpp>  // TODO: remove before flight.
+#include <csignal>
+#include <cstdint>
+#include <fcntl.h>
+#include <iostream>
+#include <signal.h>
+#include <unistd.h>
+#include <vector>
+
+volatile sig_atomic_t current_fd = -1;
+volatile sig_atomic_t is_term = false;
+
+void HandleSignal(int signal) {
+    if (signal == SIGTERM) {
+        is_term = true;
+        return;
+    }
+    current_fd = signal - SIGRTMIN;
+}
 
 int main(int argc, char* argv[]) {
-    UNUSED(argc, argv);  // TODO: remove before flight.
+    if (argc == 0) {
+        return 0;
+    }
+    std::vector<int> fds(argc - 1);
+    std::vector<bool> is_finished(argc - 1);
+    std::vector<uint64_t> results(argc - 1);
+    for (int i = 0; i < argc - 1; ++i) {
+        fds[i] = open(argv[i + 1], O_RDONLY);
+    }
+    std::cout << getpid() << "\n";
+    struct sigaction sig_handler;
+    sig_handler.sa_handler = HandleSignal;
+    sigaction(SIGTERM, &sig_handler, 0);
+    for (int i = 0; i < argc - 1; ++i) {
+        sigaction(SIGRTMIN + i, &sig_handler, 0);
+    }
+    while (!is_term) {
+        size_t id = current_fd;
+        if (is_finished[id]) {
+            pause();
+            continue;
+        }
+        char buffer[32];
+        ssize_t r = read(fds[id], buffer, 16);
+        if (r == 0) {
+            is_finished[id] = true;
+            close(fds[id]);
+            continue;
+        }
+        buffer[15] = '\0';
+        if (r < 16) {
+            buffer[r] = '\0';
+        }
+        results[id] += strtoll(buffer, NULL, 10);
+    }
+    for (int i = 0; i < argc - 1; ++i) {
+        if (!is_finished[i]) {
+            close(fds[i]);
+        }
+        std::cout << results[i] << "\n";
+    }
+    return 0;
 }
