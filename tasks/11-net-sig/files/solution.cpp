@@ -65,7 +65,7 @@ int main(int argc, char* argv[]) {
         sigset_t tmp_mask;
         sigprocmask(SIG_SETMASK, &lock_mask, &tmp_mask);
         ssize_t r = read(fds[id], buffer, 16);
-        sigprocmask(SIG_SETMASK, &mask1, nullptr);
+        sigprocmask(SIG_SETMASK, &tmp_mask, nullptr);
         if (r < 0) {
             if (errno == EINTR) {
                 continue;
