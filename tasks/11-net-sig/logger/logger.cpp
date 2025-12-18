@@ -32,7 +32,7 @@ int main(int argc, char* argv[]) {
     }
     char buffer[1024];
     while (true) {
-        struct sockaddr tmp{};
+        struct sockaddr_storage tmp{};
 
         socklen_t addr_len = sizeof(tmp);
         ssize_t r =
@@ -43,13 +43,13 @@ int main(int argc, char* argv[]) {
         }
         char ip[1024];
         int port = 0;
-        if (tmp.sa_family == AF_INET6) {
+        if (tmp.ss_family == AF_INET6) {
             inet_ntop(AF_INET6,
                       &reinterpret_cast<sockaddr_in6*>(&tmp)->sin6_addr, ip,
                       INET6_ADDRSTRLEN);
             port = ntohs(reinterpret_cast<sockaddr_in6*>(&tmp)->sin6_port);
         }
-        if (tmp.sa_family == AF_INET) {
+        if (tmp.ss_family == AF_INET) {
             inet_ntop(AF_INET, &reinterpret_cast<sockaddr_in*>(&tmp)->sin_addr,
                       ip, INET_ADDRSTRLEN);
             port = ntohs(reinterpret_cast<sockaddr_in*>(&tmp)->sin_port);
