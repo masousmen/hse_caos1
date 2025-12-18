@@ -50,7 +50,7 @@ int main(int argc, char* argv[]) {
             port = ntohs(reinterpret_cast<sockaddr_in6*>(&tmp)->sin6_port);
         }
         if (tmp.sa_family == AF_INET) {
-            inet_ntop(AF_INET6, &reinterpret_cast<sockaddr_in*>(&tmp)->sin_addr,
+            inet_ntop(AF_INET, &reinterpret_cast<sockaddr_in*>(&tmp)->sin_addr,
                       ip, INET_ADDRSTRLEN);
             port = ntohs(reinterpret_cast<sockaddr_in*>(&tmp)->sin_port);
         }
