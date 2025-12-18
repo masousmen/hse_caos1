@@ -35,8 +35,8 @@ int main(int argc, char* argv[]) {
         sigaction(SIGRTMIN + i, &sig_handler, 0);
     }
     while (!is_term) {
-        size_t id = current_fd;
-        if (is_finished[id]) {
+        ssize_t id = current_fd;
+        if (is_finished[id] || id < 0) {
             pause();
             continue;
         }
