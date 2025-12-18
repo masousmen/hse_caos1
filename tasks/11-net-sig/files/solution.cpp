@@ -29,7 +29,7 @@ int main(int argc, char* argv[]) {
     }
     std::cout << getpid() << "\n";
 
-    struct sigaction sig_handler {};
+    struct sigaction sig_handler{};
 
     sig_handler.sa_handler = HandleSignal;
     sigaction(SIGTERM, &sig_handler, 0);
