@@ -42,7 +42,7 @@ int main(int argc, char* argv[]) {
             break;
         }
         char ip[1024];
-        int port;
+        int port = 0;
         if (tmp.sa_family == AF_INET6) {
             inet_ntop(AF_INET6,
                       &reinterpret_cast<sockaddr_in6*>(&tmp)->sin6_addr, ip,
