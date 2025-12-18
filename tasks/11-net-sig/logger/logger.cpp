@@ -16,7 +16,9 @@ int main(int argc, char* argv[]) {
     signal(SIGTERM, [](int) {
         exit(0);
     });
-    struct sockaddr_in6 addr {};
+
+    struct sockaddr_in6 addr{};
+
     addr.sin6_addr = in6addr_any;
     addr.sin6_family = AF_INET6;
     addr.sin6_port = htons(udp_port);
@@ -30,7 +32,8 @@ int main(int argc, char* argv[]) {
     }
     char buffer[1024];
     while (true) {
-        struct sockaddr_in6 tmp {};
+        struct sockaddr_in6 tmp{};
+
         socklen_t addr_len = sizeof(tmp);
         ssize_t r =
             recvfrom(fd, buffer, 1024, 0,
