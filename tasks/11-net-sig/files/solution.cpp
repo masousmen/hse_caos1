@@ -29,6 +29,7 @@ int main(int argc, char* argv[]) {
     }
     std::cout << getpid() << std::endl;
     sigset_t mask1;
+    sigemptyset(&mask1);
     sigset_t mask2;
     sigaddset(&mask1, SIGTERM);
     for (int i = 0; i < argc - 1; ++i) {
