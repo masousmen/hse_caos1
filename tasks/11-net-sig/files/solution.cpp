@@ -56,7 +56,10 @@ int main(int argc, char* argv[]) {
             continue;
         }
         if (fds[id] == -1) {
+            sigset_t tmp_mask;
+            sigprocmask(SIG_SETMASK, &lock_mask, &tmp_mask);
             fds[id] = open(argv[id + 1], O_RDONLY);
+            sigprocmask(SIG_SETMASK, &tmp_mask, nullptr);
             if (fds[id] < 0) {
                 current_fd = -1;
                 is_finished[id] = true;
