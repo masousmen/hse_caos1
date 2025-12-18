@@ -1,3 +1,4 @@
+#include <cerrno>
 #include <csignal>
 #include <cstdint>
 #include <fcntl.h>
@@ -39,7 +40,6 @@ int main(int argc, char* argv[]) {
     struct sigaction sig_handler{};
 
     sig_handler.sa_handler = HandleSignal;
-    sigemptyset(&sig_handler.sa_mask);
     sigaction(SIGTERM, &sig_handler, 0);
     for (int i = 0; i < argc - 1; ++i) {
         sigaction(SIGRTMIN + i, &sig_handler, 0);
@@ -61,6 +61,9 @@ int main(int argc, char* argv[]) {
         char buffer[32];
         ssize_t r = read(fds[id], buffer, 16);
         if (r < 0) {
+            if (errno == EINTR) {
+                continue;
+            }
             is_finished[id] = true;
             close(fds[id]);
             fds[id] = -1;
