@@ -32,6 +32,7 @@ int main(int argc, char* argv[]) {
     struct sigaction sig_handler{};
 
     sig_handler.sa_handler = HandleSignal;
+    sig_handler.sa_flags = 0;
     sigemptyset(&sig_handler.sa_mask);
     sigaction(SIGTERM, &sig_handler, 0);
     for (int i = 0; i < argc - 1; ++i) {
@@ -40,6 +41,7 @@ int main(int argc, char* argv[]) {
     while (!is_term) {
         ssize_t id = current_fd;
         if (id < 0 || is_finished[id]) {
+            pause();
             continue;
         }
         if (fds[id] == -1) {
@@ -68,14 +70,15 @@ int main(int argc, char* argv[]) {
             fds[id] = -1;
             continue;
         }
-        buffer[15] = '\0';
-        if (r < 16) {
+        if (r == 16) {
+            buffer[15] = '\0';
+        } else {
             buffer[r] = '\0';
         }
         results[id] += strtoll(buffer, NULL, 10);
     }
     for (int i = 0; i < argc - 1; ++i) {
-        if (!is_finished[i] && fds[i] >= 0) {
+        if (!is_finished[i] && fds[i] >= -1) {
             close(fds[i]);
         }
         std::cout << results[i] << "\n";
