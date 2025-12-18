@@ -32,13 +32,14 @@ int main(int argc, char* argv[]) {
     struct sigaction sig_handler{};
 
     sig_handler.sa_handler = HandleSignal;
+    sigemptyset(&sig_handler.sa_mask);
     sigaction(SIGTERM, &sig_handler, 0);
     for (int i = 0; i < argc - 1; ++i) {
         sigaction(SIGRTMIN + i, &sig_handler, 0);
     }
     while (!is_term) {
         ssize_t id = current_fd;
-        if (is_finished[id] || id < 0) {
+        if (id < 0 || is_finished[id]) {
             pause();
             continue;
         }
@@ -48,12 +49,18 @@ int main(int argc, char* argv[]) {
         char buffer[32];
         ssize_t r = read(fds[id], buffer, 16);
         if (r < 0) {
+            if (errno == EINTR) {
+                continue;
+            }
+            is_finished[id] = true;
             close(fds[id]);
+            fds[id] = -1;
             continue;
         }
         if (r == 0) {
             is_finished[id] = true;
             close(fds[id]);
+            fds[id] = -1;
             continue;
         }
         buffer[15] = '\0';
