@@ -40,7 +40,6 @@ int main(int argc, char* argv[]) {
     while (!is_term) {
         ssize_t id = current_fd;
         if (id < 0 || is_finished[id]) {
-            pause();
             continue;
         }
         if (fds[id] == -1) {
