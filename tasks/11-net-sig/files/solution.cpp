@@ -23,7 +23,7 @@ int main(int argc, char* argv[]) {
     }
     std::vector<int> fds(argc - 1);
     std::vector<bool> is_finished(argc - 1);
-    std::vector<uint64_t> results(argc - 1);
+    std::vector<int64_t> results(argc - 1);
     for (int i = 0; i < argc - 1; ++i) {
         fds[i] = -1;
     }
@@ -45,6 +45,12 @@ int main(int argc, char* argv[]) {
         }
         if (fds[id] == -1) {
             fds[id] = open(argv[id + 1], O_RDONLY);
+            if (fds[id] < 0) {
+                if (!(errno == EINTR)) {
+                    is_finished[id] = true;
+                }
+                continue;
+            }
         }
         char buffer[32];
         ssize_t r = read(fds[id], buffer, 16);
@@ -70,7 +76,7 @@ int main(int argc, char* argv[]) {
         results[id] += strtoll(buffer, NULL, 10);
     }
     for (int i = 0; i < argc - 1; ++i) {
-        if (!is_finished[i]) {
+        if (!is_finished[i] && fds[i] >= 0) {
             close(fds[i]);
         }
         std::cout << results[i] << "\n";
