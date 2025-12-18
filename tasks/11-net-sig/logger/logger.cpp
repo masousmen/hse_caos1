@@ -17,7 +17,7 @@ int main(int argc, char* argv[]) {
         exit(0);
     });
 
-    struct sockaddr_in6 addr{};
+    struct sockaddr_in6 addr {};
 
     addr.sin6_addr = in6addr_any;
     addr.sin6_family = AF_INET6;
@@ -32,7 +32,7 @@ int main(int argc, char* argv[]) {
     }
     char buffer[1024];
     while (true) {
-        struct sockaddr_in6 tmp{};
+        struct sockaddr tmp {};
 
         socklen_t addr_len = sizeof(tmp);
         ssize_t r =
@@ -42,10 +42,20 @@ int main(int argc, char* argv[]) {
             break;
         }
         char ip[1024];
-        inet_ntop(AF_INET6, &tmp.sin6_addr, ip, INET6_ADDRSTRLEN);
+        int port;
+        if (tmp.sa_family == AF_INET6) {
+            inet_ntop(AF_INET6,
+                      &reinterpret_cast<sockaddr_in6*>(&tmp)->sin6_addr, ip,
+                      INET6_ADDRSTRLEN);
+            port = ntohs(reinterpret_cast<sockaddr_in6*>(&tmp)->sin6_port);
+        }
+        if (tmp.sa_family == AF_INET) {
+            inet_ntop(AF_INET6, &reinterpret_cast<sockaddr_in*>(&tmp)->sin_addr,
+                      ip, INET_ADDRSTRLEN);
+            port = ntohs(reinterpret_cast<sockaddr_in*>(&tmp)->sin_port);
+        }
         buffer[r] = '\0';
-        std::cout << "[" << ip << ":" << ntohs(tmp.sin6_port) << "] " << buffer
-                  << std::endl;
+        std::cout << "[" << ip << ":" << port << "] " << buffer << std::endl;
     }
     close(fd);
     return 0;
