@@ -1,6 +1,7 @@
 #include <cerrno>
 #include <csignal>
 #include <cstdint>
+#include <exception>
 #include <fcntl.h>
 #include <iostream>
 #include <signal.h>
@@ -60,12 +61,14 @@ int main(int argc, char* argv[]) {
             is_finished[id] = true;
             close(fds[id]);
             fds[id] = -1;
+            current_fd = -1;
             continue;
         }
         if (r == 0) {
             is_finished[id] = true;
             close(fds[id]);
             fds[id] = -1;
+            current_fd = -1;
             continue;
         }
         if (r == 16) {
