@@ -44,14 +44,19 @@ int main(int argc, char* argv[]) {
         char ip[1024];
         int port = 0;
         if (tmp.ss_family == AF_INET6) {
-            inet_ntop(AF_INET6,
-                      &reinterpret_cast<sockaddr_in6*>(&tmp)->sin6_addr, ip,
-                      INET6_ADDRSTRLEN);
+            if (!inet_ntop(AF_INET6,
+                           &reinterpret_cast<sockaddr_in6*>(&tmp)->sin6_addr,
+                           ip, INET6_ADDRSTRLEN)) {
+                ip[0] = '\0';
+            }
             port = ntohs(reinterpret_cast<sockaddr_in6*>(&tmp)->sin6_port);
         }
         if (tmp.ss_family == AF_INET) {
-            inet_ntop(AF_INET, &reinterpret_cast<sockaddr_in*>(&tmp)->sin_addr,
-                      ip, INET_ADDRSTRLEN);
+            if (!inet_ntop(AF_INET,
+                           &reinterpret_cast<sockaddr_in*>(&tmp)->sin_addr, ip,
+                           INET_ADDRSTRLEN)) {
+                ip[0] = '\0';
+            }
             port = ntohs(reinterpret_cast<sockaddr_in*>(&tmp)->sin_port);
         }
         buffer[r] = '\0';
