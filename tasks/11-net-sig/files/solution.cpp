@@ -30,6 +30,13 @@ int main(int argc, char* argv[]) {
         fds[i] = -1;
     }
     std::cout << getpid() << std::endl;
+    sigset_t mask1;
+    sigemptyset(&mask1);
+    sigaddset(&mask1, SIGTERM);
+    for (int i = 0; i < argc - 1; ++i) {
+        sigaddset(&mask1, SIGRTMIN + i);
+    }
+    sigprocmask(SIG_BLOCK, &mask1, nullptr);
 
     struct sigaction sig_handler{};
 
@@ -53,7 +60,10 @@ int main(int argc, char* argv[]) {
             }
         }
         char buffer[32];
+        sigset_t tmp_mask;
+        sigprocmask(SIG_SETMASK, &lock_mask, &tmp_mask);
         ssize_t r = read(fds[id], buffer, 16);
+        sigprocmask(SIG_SETMASK, &mask1, nullptr);
         if (r < 0) {
             if (errno == EINTR) {
                 continue;
